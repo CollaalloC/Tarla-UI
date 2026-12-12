@@ -81,14 +81,14 @@ dialog::backdrop { background: #10231e42; }
   .app:not(.collapsed) .answer { margin-left: 0; }
   .app:not(.collapsed) .trip-title { left: 12%; }
 }
-@media (max-width: 760px) {
-  .app { flex-direction: column; --pad: 17px; }
+:where([data-nav=bottom]) {
+  &.app { flex-direction: column; --pad: 17px; }
   .sidebar, .customize span, .hint, .expand { display: none; }
   .topbar { padding: 0 9px; height: 56px; gap: 0; }
   .topbar h1 { font-size: 16px; padding: 0 4px; }
   .topbar .demo-tag { margin: 0 5px; font-size: 11px; padding: 3px 5px; }
   .mobile-only { display: inline-flex; }
-  .topbar .icon, .customize { width: 40px; height: 44px; flex-shrink: 0; }
+  .topbar .icon, .customize { width: 44px; height: 44px; flex-shrink: 0; }
   .topbar .lucide { width: 20px; height: 20px; }
   .bottom { display: block; background: var(--base); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
   .bottom nav { flex-direction: row; padding: 3px 8px; }
@@ -112,7 +112,7 @@ dialog::backdrop { background: #10231e42; }
   .compose { padding: 10px 10px 8px 12px; border-radius: 15px; min-height: 0; }
   .compose textarea, .detail input, .detail textarea, .search input { font-size: max(16px,var(--font)); }
   .tools { margin-top: 3px; justify-content: space-between; }
-  .send { width: 39px; height: 39px; }
+  .send { width: 44px; height: 44px; }
   .quick { min-height: 38px; }
   .panel-page { padding: 16px; }
   .panel-page .segments { width: 100%; }
@@ -122,7 +122,7 @@ dialog::backdrop { background: #10231e42; }
   .editor .settings { padding-inline: 16px; }
   .sheet header { height: 56px; }
   .sheet .icon, .segments button, .sheet footer button { min-height: 44px; }
-  .sheet .icon { width: 42px; }
+  .sheet .icon { width: 44px; }
   .sheet footer { padding: 8px 16px max(12px,env(safe-area-inset-bottom)); }
   .order-row { padding: 1px 6px 1px 12px; gap: 2px; }
   .order-row .drag { display: none; }
@@ -132,7 +132,7 @@ dialog::backdrop { background: #10231e42; }
   .brand { min-height: 50px; }
   .app { --pad: 10px; }
   .topbar { height: 44px; }
-  .bottom:has(nav) nav button { flex-direction: row; min-height: 36px; }
+  .bottom:has(nav) nav button { flex-direction: row; min-height: 44px; }
   .bottom nav small { display: none; }
   .compose-wrap { padding-block: 6px; }
   .compose { display: flex; align-items: center; min-height: auto; padding: 4px 8px; }
@@ -168,7 +168,17 @@ dialog::backdrop { background: #10231e42; }
   [data-nav=top] .brand strong, [data-nav=top] .new-chat span { display: none; }
   [data-nav=top] nav button { padding-inline: 8px; }
 }
-@media (max-width: 760px) {
-  .app { position: fixed; inset-inline: 0; top: var(--offset,0); height: min(100dvh,var(--available,100dvh)); }
+:where([data-nav=bottom]) {
+  &.app { position: fixed; inset-inline: 0; top: var(--offset,0); height: min(100dvh,var(--available,100dvh)); }
   dialog:not(.drawer,.editor) .sheet { max-height: min(92dvh,var(--available,92dvh)); }
+}
+
+/* Large tablets keep desktop navigation but still need finger-sized controls. */
+@media (any-pointer: coarse) {
+  .sheet .icon, .topbar .icon, .tools .send, .copy .icon, .recent-title .icon { width: 44px; height: 44px; }
+  .sheet footer button, .segments button, .customize, nav button, .recent button,
+  .commands button, .tools .quick, .primary, .outline, .widget-title, .row { min-height: 44px; }
+  .resize::after { inset-inline: -12px; }
+  .order-row .drag, .tools .hint { display: none; }
+  .tools .send { margin-left: auto; }
 }

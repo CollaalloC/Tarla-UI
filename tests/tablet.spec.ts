@@ -1,0 +1,27 @@
+import { test, expect, type Page } from '@playwright/test'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+test('tablet users can reorder by touch and keep working in split view', async ({ page }) => {
+  await page.goto('/')
+  const text = page.getByRole('textbox', { name: '消息' })
+  await text.fill('平板草稿')
+  await button(page, '自定义布局').tap()
+  await button(page, '顶部横栏').tap()
+  const promote = page.getByRole('button', { name: '上移进行中' }).first()
+  const box = await promote.boundingBox()
+  expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44)
+  await promote.tap()
+  await button(page, '保存布局').tap()
+  await expect(page.getByRole('navigation').getByRole('button').first()).toHaveAccessibleName('进行中')
+  await page.setViewportSize({ width: 1194, height: 834 })
+  await expect(button(page, '查看全部记忆')).toBeInViewport()
+  await page.setViewportSize({ width: 480, height: 834 })
+  await button(page, '打开概览').tap()
+  await button(page, '查看全部记忆').tap()
+  await expect(page.getByRole('heading', {name: '记忆'})).toBeVisible()
+  await button(page, '对话').tap()
+  await expect(text).toHaveValue('平板草稿')
+  await page.setViewportSize({ width: 834, height: 1194 })
+  await expect(button(page, '工作空间')).toBeInViewport()
+})

@@ -52,24 +52,22 @@ tarla.example.net {
 }
 ```
 
-## 验证
+## 跨平台测试
+
+在项目目录执行下列命令。安装浏览器后，`verify` 会运行单元测试、构建生产版本，再在独立的本机 5197 端口运行浏览器测试。可以继续使用已有的开发预览。
 
 ```sh
-npm test
-npm run build
-npx playwright install chromium
-npm run test:ui
+npm ci
+npx playwright install --only-shell chromium firefox webkit
+npm run verify
 ```
 
-浏览器测试使用回环端口 5179。默认只测演示空间。真实接口用例要求单独初始化名为 `gui-test` 的临时工作空间，并让同一核心监听 17878。以下命令使用你已构建的 Tarla CLI 和守护进程。测试会写入消息、记忆与冲突决定，请勿指向日常数据目录。
+Linux 如缺少系统依赖，可给上面的安装命令加 `--with-deps`。单独复测一项时使用 `npm run test:ui -- --project=iphone`，项目名为 `chromium`、`firefox`、`webkit`、`iphone`、`android`、`ipad`。后面三项通过模拟触控与视口验证，仍需在真机确认软键盘、系统分享和主屏行为。要单独测试机器上已安装的 Chrome 或 Edge，可设置环境变量 `TARLA_BROWSER` 为 `chrome` 或 `msedge`。
 
-```sh
-TEST_HOME="$(mktemp -d)"
-tarla --home "$TEST_HOME" --workspace gui-test init --node local
-tarlad --home "$TEST_HOME" --workspace gui-test --listen 127.0.0.1:17878 &
-TEST_PID=$!
-TARLA_URL=http://127.0.0.1:17878 \
-TARLA_TEST_TOKEN_FILE="$TEST_HOME/workspaces/gui-test/runtime/api.token" \
-npm run test:ui
-kill "$TEST_PID"
-```
+### 使用真实核心
+
+在相邻的 Tarla 源码目录执行 `cargo build --locked -p tarla-cli -p tarlad`，再回到 Tarla-UI 执行 `npm run test:core`。如果二进制不在 `../Tarla/target/debug`，把 `TARLA_TEST_BIN` 设为包含 tarla 和 tarlad 的目录。Windows 自动使用 .exe 文件。
+
+脚本新建临时数据目录，以随机回环端口启动一个空白的 gui-test 工作空间，使用该空间自动生成的凭据验证消息、记忆写入、冲突与解决后的实际内容，然后停止进程并清理目录。无需提供日常工作空间的地址、令牌或模型服务。
+
+[GitHub Actions](https://github.com/CollaalloC/Tarla-UI/actions/workflows/platforms.yml) 在 Linux、Windows、macOS 上分别构建并测试界面和固定版本的原生核心。可手动运行，或由主分支代码更新和拉取请求触发。报告保留 7 天，真实核心测试关闭截图和 HTML 报告。

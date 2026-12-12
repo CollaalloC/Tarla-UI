@@ -1,0 +1,25 @@
+import { test, expect, type Page } from '@playwright/test'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+test('mobile order and unsent text survive rotation with the conversation still accessible', async ({ page }) => {
+  await page.goto('/')
+  await button(page, '自定义布局').tap()
+  await button(page, '手机').tap()
+  await page.getByLabel('跟随桌面顺序').uncheck()
+  await button(page, '上移进行中').tap()
+  await button(page, '保存布局').tap()
+  const draft = page.getByRole('textbox', { name: '消息' })
+  await draft.fill('旋转后继续写')
+  await page.setViewportSize({ width: 874, height: 380 })
+  await expect(button(page, '打开导航')).toBeInViewport()
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('button').first()).toHaveAccessibleName('进行中')
+  await expect(draft).toHaveValue('旋转后继续写')
+  await expect(button(page, '发送')).toBeInViewport()
+  await button(page, '打开导航').tap()
+  await expect(button(page, '工作空间')).toBeInViewport()
+  await button(page, '关闭').tap()
+  await button(page, '发送').tap()
+  await expect(page.getByText('旋转后继续写')).toBeInViewport()
+})

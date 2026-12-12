@@ -35,10 +35,12 @@ function Connection({ workspace, change, close }: { workspace: Workspace; change
   </Sheet>
 }
 
+// A wide phone turned sideways still needs the user's mobile order.
+const phoneViewport = '(max-width: 760px), (max-width: 1024px) and (max-height: 500px) and (any-pointer: coarse)'
 function useSmall() {
-  const [small, setSmall] = useState(() => matchMedia('(max-width: 760px)').matches)
+  const [small, setSmall] = useState(() => matchMedia(phoneViewport).matches)
   useEffect(() => {
-    const media = matchMedia('(max-width: 760px)')
+    const media = matchMedia(phoneViewport)
     function update() { setSmall(media.matches) }
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
@@ -143,17 +145,17 @@ function Desk({ workspace, change }: { workspace: Workspace; change: (workspace:
     <button title="新建对话" aria-label="新建对话" className="primary new-chat" disabled={!writable} onClick={() => navigate('chat', identifier())}>
       <Plus /><span>新建对话</span>
     </button>
-    {nav}
+    {!small && nav}
     <div className="recent-title"><span>最近对话</span>
       <IconButton label="搜索对话" onClick={() => setModal('search')}><Search /></IconButton>
     </div>
     {recent}
     {space}
   </>
-  return <div className={'app' + (layout.compact ? ' compact' : '') + (layout.navigationStyle === 'icons' ? ' collapsed' : '')}
-    data-theme={layout.theme} data-accent={layout.accent} data-side={layout.side} data-nav={layout.navigationStyle}
+  return <div className={'app' + (layout.compact ? ' compact' : '') + (!small && layout.navigationStyle === 'icons' ? ' collapsed' : '')}
+    data-theme={layout.theme} data-accent={layout.accent} data-side={layout.side} data-nav={small ? 'bottom' : layout.navigationStyle}
     style={{ '--rail': layout.width + 'px', '--font': layout.fontSize + 'px' } as CSSProperties}>
-    <aside className="sidebar">{sidebar}</aside>
+    {!small && <aside className="sidebar">{sidebar}</aside>}
     <div className="desk">
       <header className="topbar">
         <IconButton className="mobile-only" label="打开导航" onClick={() => setModal('navigation')}><Menu /></IconButton>
@@ -195,7 +197,7 @@ function Desk({ workspace, change }: { workspace: Workspace; change: (workspace:
         </>}
       </div>
     </div>
-    <div className="bottom">{nav}</div>
+    {small && <div className="bottom">{nav}</div>}
     {toast && <div className="toast" role="status"><CircleCheck />{toast}</div>}
     {modal === 'connection' && <Connection workspace={workspace} change={change} close={close} />}
     {modal === 'navigation' && <Sheet title="Tarla" kind="drawer" close={close}>{sidebar}</Sheet>}
