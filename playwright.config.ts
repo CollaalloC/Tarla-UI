@@ -20,7 +20,10 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: /workspace\.spec\.ts/,
   projects: live ? projects.map(project => ({ ...project, testMatch: /live\.spec\.ts/ })) : projects,
-  workers: live ? 1 : 3,
+  // Hosted Windows runners cold-start three browser engines on limited CPUs.
+  workers: live || (process.env.CI && process.platform === 'win32') ? 1 : 3,
+  timeout: process.env.CI ? 60000 : 30000,
+  expect: { timeout: process.env.CI ? 15000 : 5000 },
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI && !live ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {

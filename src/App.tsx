@@ -7,6 +7,7 @@ import { Brand, IconButton, registry, Sheet } from './ui.tsx'
 import { Editor } from './Editor.tsx'
 import { count, PanelList, type ListProps, type Selection } from './PanelList.tsx'
 import { Chat } from './Chat.tsx'
+import { Drafts } from './drafts.ts'
 import { Details } from './Details.tsx'
 
 type Modal = 'navigation' | 'overview' | 'connection' | 'search' | 'editor' | Selection | null
@@ -68,7 +69,7 @@ function Desk({ workspace, change }: { workspace: Workspace; change: (workspace:
   const [data, setData] = useState<Snapshot>({ chat: [], runs: [], memories: [], actions: [] })
   const [ready, setReady] = useState(false)
   const [id, setId] = useState<string | undefined>(workspace.demo ? tripId : undefined)
-  const [drafts] = useState(() => new Map<string, { text: string; key?: string }>())
+  const [drafts] = useState(() => new Drafts())
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const refresh = () => setRevision(n => n + 1)

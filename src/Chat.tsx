@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowUp, Check, Copy, CornerDownLeft, Plus, X, Command, LoaderCircle } from 'lucide-react'
 import { errorText, identifier, type Workspace, type Message } from './core.ts'
 import { itinerary, tripId } from './demo.ts'
 import { Brand, IconButton, Sheet } from './ui.tsx'
+import type { Drafts } from './drafts.ts'
 import { Kyoto } from './Kyoto.tsx'
 
 function clock(created: number) {
@@ -20,16 +21,14 @@ function CopyMessage({ content }: { content: string }) {
     {state === '已复制' ? <Check /> : <Copy />}</IconButton><small role="status">{state}</small></div>
 }
 
-interface Draft { text: string; key?: string }
 export function Chat({ workspace, id, revision, writable, refresh, drafts }: {
-  workspace: Workspace; id: string; revision: number; writable: boolean; refresh: () => void; drafts: Map<string, Draft>
+  workspace: Workspace; id: string; revision: number; writable: boolean; refresh: () => void; drafts: Drafts
 }) {
   const [messages, setMessages] = useState<Message[]>()
-  const [draft, setDraft] = useState<Draft>(() => drafts.get(id) ?? { text: '' })
+  const draft = useSyncExternalStore(drafts.subscribe, () => drafts.get(id))
+  const { pending: busy, error } = draft
   const [day, setDay] = useState<number>()
   const [commands, setCommands] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
   const stream = useRef<HTMLDivElement>(null)
@@ -37,11 +36,11 @@ export function Chat({ workspace, id, revision, writable, refresh, drafts }: {
 
   useEffect(() => {
     let active = true
-    if (!busy) workspace.history(id).then(items => {
+    workspace.history(id).then(items => {
       if (active) { setMessages(items); setLoadError('') }
     }).catch(e => { if (active) setLoadError(errorText(e)) })
     return () => { active = false }
-  }, [id, revision, workspace, busy])
+  }, [id, revision, workspace])
   const newest = messages?.at(-1)?.seq_no
   useEffect(() => {
     if (stream.current && following.current) stream.current.scrollTop = stream.current.scrollHeight
@@ -51,31 +50,26 @@ export function Chat({ workspace, id, revision, writable, refresh, drafts }: {
     if (!input) return
     input.style.height = 'auto'
     input.style.height = Math.min(144, input.scrollHeight) + 'px'
-  }, [draft.text, writable])
+  }, [draft.text, writable, busy])
 
   function edit(text: string) {
-    setDraft({ text })
-    drafts.set(id, { text })
-    setError('')
+    if (!drafts.get(id).pending) drafts.set(id, { text })
   }
   async function send() {
-    const text = draft.text.trim()
-    if (!text || busy || !writable) return
-    const key = draft.key ?? identifier()
-    setBusy(true)
+    const current = drafts.get(id)
+    const text = current.text.trim()
+    if (!text || current.pending || !writable) return
+    const key = current.key ?? identifier()
     setCommands(false)
-    setError('')
     following.current = true
-    const pending = { text, key }
-    drafts.set(id, pending)
-    setDraft(pending)
+    drafts.set(id, { text, key, pending: true })
     try {
       await workspace.send(id, text, key)
-      if (drafts.get(id) === pending) drafts.delete(id)
-      setDraft({ text: '' })
+      drafts.set(id, { text: '' })
       refresh()
-    } catch (e) { setError(errorText(e) + '。可以原样重试。') }
-    finally { setBusy(false) }
+    } catch (e) {
+      drafts.set(id, { text, key, error: errorText(e) + '。可以原样重试。' })
+    }
   }
   return <div className="chat">
     <div className="stream scroll" ref={stream} onScroll={e => {
@@ -103,7 +97,9 @@ export function Chat({ workspace, id, revision, writable, refresh, drafts }: {
             </article>}
           </div>
         })}
-        {busy && <div className="pending"><div className="user"><p>{draft.text}</p></div><span><LoaderCircle className="spin" />Tarla 正在回复…</span></div>}
+        {busy && <div className="pending">
+          {!messages?.some(m => m.source_msg_id === draft.key) && <div className="user"><p>{draft.text}</p></div>}
+          <span><LoaderCircle className="spin" />Tarla 正在回复…</span></div>}
       </div>
     </div>
     <div className="compose-wrap">

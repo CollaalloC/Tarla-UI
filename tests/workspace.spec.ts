@@ -136,3 +136,46 @@ test('top navigation, pointer and keyboard resizing persist without changing mob
   await page.setViewportSize(mobile)
   await expect(page.locator('.bottom nav button')).toHaveCount(4)
 })
+
+test('leaving a slow conversation keeps a single pending message until the reply arrives', async ({ page }) => {
+  let delivered = false
+  let resume!: () => void
+  const held = new Promise<void>(resolve => { resume = resolve })
+  await page.route('**/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/v1/hello') return route.fulfill({ json: {
+      protocol_generation: 2, min_app_version: '0.2.0', workspace_id: 'mock', node_id: 'node', role_mode: 'supervisor_and_executor',
+    } })
+    if (path === '/v1/conversations') return route.fulfill({ json: [{ conversation_id: 'a', title: '慢速连接' }] })
+    if (path.endsWith('/messages')) {
+      if (route.request().method() === 'POST') {
+        await held
+        delivered = true
+        return route.fulfill({ json: {} })
+      }
+      if (delivered) return route.fulfill({ json: [
+        { seq_no: 1, sender_role: 'user', content: '等待这条回复', created_at: 1 },
+        { seq_no: 2, sender_role: 'assistant', content: '已处理完成', created_at: 2 },
+      ] })
+    }
+    return route.fulfill({ json: [] })
+  })
+  await button(page, '演示').click()
+  await page.getByLabel('工作空间令牌').fill('simulated')
+  await button(page, '连接核心').click()
+  await expect(page.getByRole('heading', { name: '慢速连接' })).toBeVisible()
+  const input = page.getByRole('textbox', { name: '消息' })
+  await input.fill('等待这条回复')
+  await button(page, '发送').click()
+  await expect(page.getByText('Tarla 正在回复…')).toBeVisible()
+  try {
+    await button(page, '记忆').click()
+    await expect(page.getByRole('heading', { name: '记忆' })).toBeVisible()
+    await button(page, '对话').click()
+    await expect(input).toBeDisabled()
+    await expect(page.getByText('等待这条回复')).toHaveCount(1)
+  } finally { resume() }
+  await expect(page.getByText('已处理完成')).toBeVisible()
+  await expect(input).toHaveValue('')
+  await expect(input).toBeEnabled()
+})
